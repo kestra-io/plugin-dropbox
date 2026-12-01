@@ -209,6 +209,16 @@ class DropboxClientFactoryTest {
     }
 
     @Test
+    void shouldRejectAddressWithDefaultDirectType() {
+        var noType = ProxyConfiguration.builder()
+            .address(Property.ofValue("proxy.internal"))
+            .port(Property.ofValue(3128))
+            .build();
+        var e = assertThrows(IllegalArgumentException.class, () -> client(noType));
+        assertThat(e.getMessage(), containsString("proxy.type is DIRECT"));
+    }
+
+    @Test
     void shouldRejectInvalidProxyConfigurations() {
         var missingPort = ProxyConfiguration.builder()
             .type(Property.ofValue(Proxy.Type.HTTP))

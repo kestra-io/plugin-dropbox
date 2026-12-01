@@ -20,7 +20,7 @@ public abstract class AbstractDropboxTask extends Task {
         title = "Proxy configuration",
         description = """
             Optional proxy used to reach the Dropbox API. When set, it takes precedence over JVM proxy flags.
-            Set `type` to `HTTP` (or `SOCKS`), plus `address` and `port`.
+            Set `type` to `HTTP` (or `SOCKS`), plus `address` and `port`. `type` must be set explicitly: it defaults to `DIRECT`, which is rejected when an `address` is given.
             `username` and `password` enable Basic proxy authentication, supported for `HTTP` proxies including HTTPS targets.
             Provide credentials through secrets, e.g. `{{ secret('PROXY_PASSWORD') }}`.
             Without this property, or with `type: DIRECT`, requests are sent directly."""

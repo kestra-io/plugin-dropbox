@@ -43,11 +43,14 @@ public final class DropboxClientFactory {
         }
 
         var rType = runContext.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.HTTP);
+        var rAddress = runContext.render(proxy.getAddress()).as(String.class).filter(a -> !a.isBlank()).orElse(null);
         if (rType == Proxy.Type.DIRECT) {
+            if (rAddress != null) {
+                throw new IllegalArgumentException("proxy.type is DIRECT (the default) but proxy.address is set: set proxy.type to HTTP or SOCKS");
+            }
             return null;
         }
 
-        var rAddress = runContext.render(proxy.getAddress()).as(String.class).orElse(null);
         var rPort = runContext.render(proxy.getPort()).as(Integer.class).orElse(null);
         if (rAddress == null || rPort == null) {
             throw new IllegalArgumentException("proxy.address and proxy.port are required when proxy is set");
