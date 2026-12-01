@@ -7,7 +7,6 @@ import java.net.URI;
 
 import org.slf4j.Logger;
 
-import com.dropbox.core.DbxRequestConfig;
 import com.dropbox.core.InvalidAccessTokenException;
 import com.dropbox.core.RateLimitException;
 import com.dropbox.core.v2.DbxClientV2;
@@ -20,8 +19,9 @@ import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.RunnableTask;
-import io.kestra.core.models.tasks.Task;
 import io.kestra.core.runners.RunContext;
+import io.kestra.plugin.dropbox.AbstractDropboxTask;
+import io.kestra.plugin.dropbox.DropboxClientFactory;
 import io.kestra.plugin.dropbox.DropboxPaths;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -51,6 +51,25 @@ import lombok.experimental.SuperBuilder;
                 """
         ),
         @Example(
+            title = "Download a file through an authenticated HTTP proxy.",
+            full = true,
+            code = """
+                id: dropbox_download_via_proxy
+                namespace: company.team
+                tasks:
+                  - id: download_report
+                    type: io.kestra.plugin.dropbox.files.Download
+                    accessToken: "{{ secret('DROPBOX_ACCESS_TOKEN') }}"
+                    from: "/shared_reports/quarterly_report.csv"
+                    proxy:
+                      type: HTTP
+                      address: proxy.internal
+                      port: 3128
+                      username: "{{ secret('PROXY_USER') }}"
+                      password: "{{ secret('PROXY_PASSWORD') }}"
+                """
+        ),
+        @Example(
             title = "Download a file using a path from a previous task's output.",
             full = true,
             code = """
@@ -73,7 +92,7 @@ import lombok.experimental.SuperBuilder;
     title = "Download Dropbox file to storage",
     description = "Downloads a Dropbox file and writes it to Kestra internal storage. Source path must start with `/` or be read from a kestra:// URI. Fails if the path is missing or token lacks read access."
 )
-public class Download extends Task implements RunnableTask<Download.Output> {
+public class Download extends AbstractDropboxTask implements RunnableTask<Download.Output> {
 
     @ToString.Exclude
     @Schema(title = "Dropbox access token", description = "Token must allow reading the source path.")
@@ -135,8 +154,7 @@ public class Download extends Task implements RunnableTask<Download.Output> {
     DbxClientV2 createClient(RunContext runContext) throws Exception {
         String rToken = runContext.render(this.accessToken).as(String.class)
             .orElseThrow(() -> new IllegalArgumentException("accessToken is required"));
-        DbxRequestConfig config = DbxRequestConfig.newBuilder("kestra-io/plugin-dropbox").build();
-        return new DbxClientV2(config, rToken);
+        return DropboxClientFactory.create(runContext, rToken, this.getProxy());
     }
 
     @SuperBuilder

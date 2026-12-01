@@ -2,7 +2,6 @@ package io.kestra.plugin.dropbox.files;
 
 import org.slf4j.Logger;
 
-import com.dropbox.core.DbxRequestConfig;
 import com.dropbox.core.InvalidAccessTokenException;
 import com.dropbox.core.RateLimitException;
 import com.dropbox.core.v2.DbxClientV2;
@@ -15,8 +14,9 @@ import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.RunnableTask;
-import io.kestra.core.models.tasks.Task;
 import io.kestra.core.runners.RunContext;
+import io.kestra.plugin.dropbox.AbstractDropboxTask;
+import io.kestra.plugin.dropbox.DropboxClientFactory;
 import io.kestra.plugin.dropbox.DropboxPaths;
 import io.kestra.plugin.dropbox.models.DropboxFile;
 
@@ -69,7 +69,7 @@ import lombok.experimental.SuperBuilder;
     title = "Retrieve Dropbox item metadata",
     description = "Retrieves metadata for a Dropbox file or folder. Path must start with `/` or come from a kestra:// URI."
 )
-public class GetMetadata extends Task implements RunnableTask<GetMetadata.Output> {
+public class GetMetadata extends AbstractDropboxTask implements RunnableTask<GetMetadata.Output> {
 
     @ToString.Exclude
     @Schema(title = "Dropbox access token", description = "Token must allow reading the target path.")
@@ -133,8 +133,7 @@ public class GetMetadata extends Task implements RunnableTask<GetMetadata.Output
     DbxClientV2 createClient(RunContext runContext) throws Exception {
         String rToken = runContext.render(this.accessToken).as(String.class)
             .orElseThrow(() -> new IllegalArgumentException("accessToken is required"));
-        DbxRequestConfig config = DbxRequestConfig.newBuilder("kestra-io/plugin-dropbox").build();
-        return new DbxClientV2(config, rToken);
+        return DropboxClientFactory.create(runContext, rToken, this.getProxy());
     }
 
     @SuperBuilder

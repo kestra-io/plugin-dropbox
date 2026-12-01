@@ -2,7 +2,6 @@ package io.kestra.plugin.dropbox.files;
 
 import org.slf4j.Logger;
 
-import com.dropbox.core.DbxRequestConfig;
 import com.dropbox.core.InvalidAccessTokenException;
 import com.dropbox.core.RateLimitException;
 import com.dropbox.core.v2.DbxClientV2;
@@ -15,8 +14,9 @@ import io.kestra.core.models.annotations.Plugin;
 import io.kestra.core.models.annotations.PluginProperty;
 import io.kestra.core.models.property.Property;
 import io.kestra.core.models.tasks.RunnableTask;
-import io.kestra.core.models.tasks.Task;
 import io.kestra.core.runners.RunContext;
+import io.kestra.plugin.dropbox.AbstractDropboxTask;
+import io.kestra.plugin.dropbox.DropboxClientFactory;
 import io.kestra.plugin.dropbox.DropboxPaths;
 import io.kestra.plugin.dropbox.models.DropboxFile;
 
@@ -53,7 +53,7 @@ import lombok.experimental.SuperBuilder;
     title = "Create folder in Dropbox",
     description = "Creates a new Dropbox folder at the resolved path. Path must start with `/`; can be read from a kestra:// URI. Fails on conflicts unless `autorename` is true (default: false)."
 )
-public class CreateFolder extends Task implements RunnableTask<CreateFolder.Output> {
+public class CreateFolder extends AbstractDropboxTask implements RunnableTask<CreateFolder.Output> {
 
     @ToString.Exclude
     @Schema(title = "Dropbox access token", description = "Token must allow writing to the target path.")
@@ -119,8 +119,7 @@ public class CreateFolder extends Task implements RunnableTask<CreateFolder.Outp
     DbxClientV2 createClient(RunContext runContext) throws Exception {
         String rToken = runContext.render(this.accessToken).as(String.class)
             .orElseThrow(() -> new IllegalArgumentException("accessToken is required"));
-        DbxRequestConfig config = DbxRequestConfig.newBuilder("kestra-io/plugin-dropbox").build();
-        return new DbxClientV2(config, rToken);
+        return DropboxClientFactory.create(runContext, rToken, this.getProxy());
     }
 
     @SuperBuilder

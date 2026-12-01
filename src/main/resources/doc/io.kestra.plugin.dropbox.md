@@ -6,6 +6,10 @@ Upload, download, search, and manage files and folders in Dropbox from Kestra fl
 
 Set `accessToken` to your Dropbox access token (required on every task). Store it in a [secret](https://kestra.io/docs/concepts/secret) and set it on each task.
 
+## Behind a proxy
+
+Every task accepts an optional `proxy` property to reach Dropbox through a proxy: set `type` (`HTTP` or `SOCKS`), `address` and `port`. Add `username` and `password` for Basic proxy authentication (`HTTP` only, HTTPS targets included) and store them in secrets. An explicit `proxy` takes precedence over JVM proxy flags; without it, requests go out directly.
+
 ## Tasks
 
 `files.Upload` writes a file to Dropbox — set `from` (a `kestra://` URI) and `to` (the destination Dropbox path). Set `mode` to `ADD` (default) or `OVERWRITE`. Set `autorename: true` to avoid conflicts.
