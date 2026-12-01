@@ -10,14 +10,17 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.ThrowingConsumer;
 
 import com.dropbox.core.http.OkHttp3Requestor;
 import com.sun.net.httpserver.HttpServer;
@@ -119,16 +122,36 @@ class DropboxClientFactoryTest {
             try (var response = client.newCall(new Request.Builder().url("http://target.invalid/ping").build()).execute()) {
                 assertThat(response.code(), is(407));
             }
-            assertThat(auth, is(java.util.List.of("null")));
+            assertThat(auth, is(List.of("null")));
         } finally {
             server.stop(0);
         }
     }
 
     @Test
-    void shouldAuthenticateConnectTunnelForHttpsTarget() throws Exception {
+    void shouldAuthenticateConnectTunnelForHttpsTarget() throws Throwable {
         var connectLines = new CopyOnWriteArrayList<String>();
         var connectAuth = new CopyOnWriteArrayList<String>();
+        withConnectProxy(PASSWORD, connectLines, connectAuth, client -> {
+            assertThrows(IOException.class, () -> client.newCall(new Request.Builder().url("https://api.dropboxapi.com/2/ping").build()).execute().close());
+            assertThat(connectLines.getLast(), is("CONNECT api.dropboxapi.com:443 HTTP/1.1"));
+            assertThat(connectAuth.getLast(), is(EXPECTED));
+        });
+    }
+
+    @Test
+    void shouldFailConnectTunnelOnWrongCredentials() throws Throwable {
+        var connectLines = new CopyOnWriteArrayList<String>();
+        var connectAuth = new CopyOnWriteArrayList<String>();
+        withConnectProxy("wrong", connectLines, connectAuth, client -> {
+            var e = assertThrows(IOException.class, () -> client.newCall(new Request.Builder().url("https://api.dropboxapi.com/2/ping").build()).execute().close());
+            assertThat(e.getMessage(), containsString("Failed to authenticate with proxy"));
+            assertThat(connectAuth.stream().filter(Credentials.basic(USER, "wrong")::equals).count(), is(1L));
+            assertThat(connectAuth.stream().filter(EXPECTED::equals).count(), is(0L));
+        });
+    }
+
+    private void withConnectProxy(String password, CopyOnWriteArrayList<String> connectLines, CopyOnWriteArrayList<String> connectAuth, ThrowingConsumer<OkHttpClient> action) throws Throwable {
         try (var serverSocket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
             var acceptor = new Thread(() -> {
                 try {
@@ -168,15 +191,12 @@ class DropboxClientFactoryTest {
             acceptor.setDaemon(true);
             acceptor.start();
 
-            var client = client(proxy(serverSocket.getLocalPort(), USER, PASSWORD));
-            assertThrows(IOException.class, () -> client.newCall(new Request.Builder().url("https://api.dropboxapi.com/2/ping").build()).execute().close());
-
-            assertThat(connectLines.getLast(), is("CONNECT api.dropboxapi.com:443 HTTP/1.1"));
-            assertThat(connectAuth.getLast(), is(EXPECTED));
+            var client = client(proxy(serverSocket.getLocalPort(), USER, password));
+            action.accept(client);
         }
     }
 
-    private static String readLine(java.io.InputStream in) throws IOException {
+    private static String readLine(InputStream in) throws IOException {
         var sb = new StringBuilder();
         int b;
         while ((b = in.read()) != -1) {
@@ -206,6 +226,17 @@ class DropboxClientFactoryTest {
         var config = DropboxClientFactory.requestConfig(runContextFactory.of(), proxy(3128, USER, PASSWORD));
         assertThat(config.getHttpRequestor(), instanceOf(OkHttp3Requestor.class));
         assertThat(client(proxy(3128, null, null)), is(notNullValue()));
+    }
+
+    @Test
+    void shouldRejectAddressWithNullType() {
+        var nullType = ProxyConfiguration.builder()
+            .type(null)
+            .address(Property.ofValue("proxy.internal"))
+            .port(Property.ofValue(3128))
+            .build();
+        var e = assertThrows(IllegalArgumentException.class, () -> client(nullType));
+        assertThat(e.getMessage(), containsString("proxy.type is DIRECT"));
     }
 
     @Test

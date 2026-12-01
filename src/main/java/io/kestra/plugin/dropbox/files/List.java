@@ -192,9 +192,9 @@ public class List extends AbstractCancellableTask implements RunnableTask<List.O
 
     @VisibleForTesting
     DbxClientV2 createClient(RunContext runContext) throws Exception {
-        String renderedToken = runContext.render(this.accessToken).as(String.class)
+        String rToken = runContext.render(this.accessToken).as(String.class)
             .orElseThrow(() -> new IllegalArgumentException("accessToken is required"));
-        return DropboxClientFactory.create(runContext, renderedToken, this.getProxy());
+        return DropboxClientFactory.create(runContext, rToken, this.getProxy());
     }
 
     @SuperBuilder

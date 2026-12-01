@@ -2,6 +2,7 @@ package io.kestra.plugin.dropbox;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
+import java.util.concurrent.TimeUnit;
 
 import com.dropbox.core.DbxRequestConfig;
 import com.dropbox.core.http.OkHttp3Requestor;
@@ -11,6 +12,7 @@ import io.kestra.core.exceptions.IllegalVariableEvaluationException;
 import io.kestra.core.http.client.configurations.ProxyConfiguration;
 import io.kestra.core.runners.RunContext;
 
+import okhttp3.ConnectionPool;
 import okhttp3.Credentials;
 import okhttp3.OkHttpClient;
 
@@ -42,7 +44,7 @@ public final class DropboxClientFactory {
             return null;
         }
 
-        var rType = runContext.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.HTTP);
+        var rType = runContext.render(proxy.getType()).as(Proxy.Type.class).orElse(Proxy.Type.DIRECT);
         var rAddress = runContext.render(proxy.getAddress()).as(String.class).filter(a -> !a.isBlank()).orElse(null);
         if (rType == Proxy.Type.DIRECT) {
             if (rAddress != null) {
@@ -66,6 +68,7 @@ public final class DropboxClientFactory {
         }
 
         var builder = OkHttp3Requestor.defaultOkHttpClientBuilder()
+            .connectionPool(new ConnectionPool(1, 10, TimeUnit.SECONDS))
             .proxy(new Proxy(rType, InetSocketAddress.createUnresolved(rAddress, rPort)));
 
         if (rUsername != null) {
