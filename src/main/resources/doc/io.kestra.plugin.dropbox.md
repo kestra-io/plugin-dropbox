@@ -8,7 +8,7 @@ Set `accessToken` to your Dropbox access token (required on every task). Store i
 
 ## Behind a proxy
 
-Every task accepts an optional `proxy` property to reach Dropbox through a proxy: set `type` (`HTTP` or `SOCKS`), `address` and `port`. Add `username` and `password` for Basic proxy authentication (`HTTP` only, HTTPS targets included) and store them in secrets. An explicit `proxy` takes precedence over JVM proxy flags; without it, requests go out directly.
+Every task accepts an optional `proxy` property to reach Dropbox through a proxy: set `type` (`HTTP` or `SOCKS`), `address` and `port`. Add `username` and `password` for Basic proxy authentication (`HTTP` only, HTTPS targets included) and store them in secrets. An explicit `proxy` takes precedence over JVM proxy flags; without it (or with `type: DIRECT` and no `address`), the Dropbox SDK's default HTTP client is used and follows the JVM proxy settings, as before. JVM proxy flags cannot carry Basic credentials for HTTPS targets, so use `proxy` for an authenticating proxy.
 
 ## Tasks
 

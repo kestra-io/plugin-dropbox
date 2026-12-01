@@ -23,7 +23,7 @@ public abstract class AbstractDropboxTask extends Task {
             Set `type` to `HTTP` (or `SOCKS`), plus `address` and `port`. `type` must be set explicitly: it defaults to `DIRECT`, which is rejected when an `address` is given.
             `username` and `password` enable Basic proxy authentication, supported for `HTTP` proxies including HTTPS targets.
             Provide credentials through secrets, e.g. `{{ secret('PROXY_PASSWORD') }}`.
-            Without this property, or with `type: DIRECT`, requests are sent directly."""
+            Without this property (or with `type: DIRECT` and no `address`), the Dropbox SDK's default HTTP client is used and follows the JVM proxy settings, as before. JVM proxy flags cannot carry Basic credentials for HTTPS targets, so use `proxy` for an authenticating proxy."""
     )
     @PluginProperty(group = "connection")
     protected ProxyConfiguration proxy;
