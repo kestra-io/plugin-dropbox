@@ -146,8 +146,7 @@ class DropboxClientFactoryTest {
         withConnectProxy("wrong", connectLines, connectAuth, client -> {
             var e = assertThrows(IOException.class, () -> client.newCall(new Request.Builder().url("https://api.dropboxapi.com/2/ping").build()).execute().close());
             assertThat(e.getMessage(), containsString("Failed to authenticate with proxy"));
-            assertThat(connectAuth.stream().filter(Credentials.basic(USER, "wrong")::equals).count(), is(1L));
-            assertThat(connectAuth.stream().filter(EXPECTED::equals).count(), is(0L));
+            assertThat(connectAuth, is(List.of(Credentials.basic(USER, "wrong"))));
         });
     }
 
