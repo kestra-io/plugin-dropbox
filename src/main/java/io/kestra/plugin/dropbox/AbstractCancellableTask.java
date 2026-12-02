@@ -6,14 +6,13 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import io.kestra.core.exceptions.KilledException;
 import io.kestra.core.models.WorkerJobLifecycle;
-import io.kestra.core.models.tasks.Task;
 
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 @SuperBuilder
 @NoArgsConstructor
-public abstract class AbstractCancellableTask extends Task implements WorkerJobLifecycle {
+public abstract class AbstractCancellableTask extends AbstractDropboxTask implements WorkerJobLifecycle {
 
     // Never reset in run(): each attempt deserializes a fresh task instance, so a reset would only swallow a kill delivered just before run().
     @JsonIgnore

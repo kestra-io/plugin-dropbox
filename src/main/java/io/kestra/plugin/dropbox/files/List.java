@@ -6,7 +6,6 @@ import java.util.ArrayList;
 
 import org.slf4j.Logger;
 
-import com.dropbox.core.DbxRequestConfig;
 import com.dropbox.core.InvalidAccessTokenException;
 import com.dropbox.core.RateLimitException;
 import com.dropbox.core.v2.DbxClientV2;
@@ -26,6 +25,7 @@ import io.kestra.core.models.tasks.common.FetchType;
 import io.kestra.core.runners.RunContext;
 import io.kestra.core.serializers.FileSerde;
 import io.kestra.plugin.dropbox.AbstractCancellableTask;
+import io.kestra.plugin.dropbox.DropboxClientFactory;
 import io.kestra.plugin.dropbox.DropboxPaths;
 import io.kestra.plugin.dropbox.models.DropboxFile;
 
@@ -192,10 +192,9 @@ public class List extends AbstractCancellableTask implements RunnableTask<List.O
 
     @VisibleForTesting
     DbxClientV2 createClient(RunContext runContext) throws Exception {
-        String renderedToken = runContext.render(this.accessToken).as(String.class)
+        var rToken = runContext.render(this.accessToken).as(String.class)
             .orElseThrow(() -> new IllegalArgumentException("accessToken is required"));
-        DbxRequestConfig config = DbxRequestConfig.newBuilder("kestra-io/plugin-dropbox").build();
-        return new DbxClientV2(config, renderedToken);
+        return DropboxClientFactory.create(runContext, rToken, this.getProxy());
     }
 
     @SuperBuilder
