@@ -7,7 +7,6 @@ import io.kestra.core.models.tasks.Task;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 
 @SuperBuilder
@@ -15,7 +14,6 @@ import lombok.experimental.SuperBuilder;
 @Getter
 public abstract class AbstractDropboxTask extends Task {
 
-    @ToString.Exclude
     @Schema(
         title = "Proxy configuration",
         description = """
