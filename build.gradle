@@ -61,7 +61,7 @@ dependencies {
 
     // Dropbox
     implementation "com.dropbox.core:dropbox-core-sdk:8.0.2"
-    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+    implementation "com.squareup.okhttp3:okhttp:5.5.1"
 }
 
 
